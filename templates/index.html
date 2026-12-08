@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Automation | CRUD</title>
+<style>
+  :root {
+    --bg: #0a0a1a;
+    --panel: #12122b;
+    --panel-2: #181838;
+    --line: #26264f;
+    --text: #d5d5ee;
+    --dim: #7a7aa0;
+    --blue: #00e5ff;
+    --purple: #b24bff;
+    --pink: #ff2daa;
+    --red: #ff4660;
+    --accent: var(--blue);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(178,75,255,.18), transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, rgba(0,229,255,.12), transparent 60%),
+      var(--bg);
+  }
+  header { padding: 28px 32px 8px; }
+  h1 {
+    margin: 0; font-size: 1.9rem; letter-spacing: .04em;
+    background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: var(--dim); margin-top: 4px; font-size: .9rem; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 18px 32px 40px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  h2 { margin: 0 0 12px; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--blue); }
+  h3 { margin: 0 0 4px; color: var(--accent); }
+  .dim { color: var(--dim); font-size: .88rem; margin: 0 0 14px; }
+
+  /* devices */
+  .device {
+    display: flex; align-items: center; gap: 12px; padding: 11px 12px; margin-bottom: 8px;
+    border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--panel-2);
+    transition: .15s;
+  }
+  .device:hover { border-color: var(--purple); }
+  .device.on { border-color: var(--blue); box-shadow: 0 0 14px rgba(0,229,255,.25); }
+  .device input { accent-color: var(--pink); width: 16px; height: 16px; }
+  .device b { display: block; }
+  .device small { color: var(--dim); font-family: Consolas, monospace; }
+  .link-btn {
+    background: none; border: 1px solid var(--line); color: var(--text); padding: 7px 12px;
+    border-radius: 8px; cursor: pointer; margin-right: 6px; font-size: .82rem;
+  }
+  .link-btn:hover { border-color: var(--pink); color: var(--pink); }
+
+  /* tabs */
+  .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    flex: 1; min-width: 110px; padding: 13px; text-align: center; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    font-weight: 700; letter-spacing: .12em; color: var(--dim); transition: .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--tab); border-color: var(--tab); box-shadow: 0 0 16px color-mix(in srgb, var(--tab) 40%, transparent); }
+
+  /* operations */
+  .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .op {
+    text-align: left; padding: 14px; border-radius: 12px; cursor: pointer; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line); font: inherit; transition: .15s;
+  }
+  .op:hover { border-color: var(--accent); }
+  .op.active { border-color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .op b { display: block; color: var(--accent); margin-bottom: 4px; }
+  .op span { color: var(--dim); font-size: .82rem; }
+
+  /* form */
+  fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 12px; }
+  legend { color: var(--pink); padding: 0 8px; font-weight: 700; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  label { display: block; font-size: .78rem; color: var(--dim); margin-bottom: 5px; letter-spacing: .05em; }
+  input[type=text], input[type=password], select {
+    width: 100%; padding: 10px 12px; background: #0c0c22; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; font: inherit; font-family: Consolas, monospace;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 10px rgba(0,229,255,.3); }
+  .toggle { display: flex; align-items: center; gap: 8px; color: var(--text); margin-bottom: 12px; cursor: pointer; font-size: .9rem; }
+  .toggle input { accent-color: var(--pink); }
+  .run {
+    padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 700;
+    letter-spacing: .06em; color: #0a0a1a; background: linear-gradient(90deg, var(--accent), var(--pink));
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .run:disabled { opacity: .5; cursor: wait; }
+  .run.danger { background: linear-gradient(90deg, var(--red), var(--pink)); color: #fff; }
+
+  /* results */
+  .run-card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-bottom: 18px; overflow: hidden; }
+  .run-head { display: flex; justify-content: space-between; padding: 12px 18px; background: var(--panel-2); }
+  .run-head b { color: var(--pink); }
+  .run-head span { color: var(--dim); font-size: .85rem; }
+  .res { padding: 14px 18px; border-top: 1px solid var(--line); border-left: 4px solid var(--blue); }
+  .res.fail { border-left-color: var(--red); }
+  .res-title { font-weight: 700; margin-bottom: 8px; }
+  .badge { font-size: .72rem; padding: 2px 8px; border-radius: 20px; margin-left: 8px; letter-spacing: .08em; }
+  .res .badge { color: var(--blue); border: 1px solid var(--blue); }
+  .res.fail .badge { color: var(--red); border: 1px solid var(--red); }
+  pre {
+    margin: 0; padding: 12px; background: #080818; border: 1px solid var(--line); border-radius: 8px;
+    font-family: Consolas, monospace; font-size: .85rem; overflow-x: auto; white-space: pre; color: #c5f5ff;
+  }
+  .res.fail pre { color: #ffc2cb; }
+  .empty { color: var(--dim); text-align: center; padding: 30px; border: 1px dashed var(--line); border-radius: 14px; }
+
+  /* modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4,4,14,.8); display: flex;
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  .overlay[hidden] { display: none; }
+  .modal { background: var(--panel); border: 1px solid var(--red); border-radius: 14px; padding: 24px; width: min(440px, 92vw); box-shadow: 0 0 30px rgba(255,70,96,.35); }
+  .modal h3 { color: var(--red); }
+  .modal .row { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+  .toast { position: fixed; bottom: 22px; right: 22px; background: var(--panel); border: 1px solid var(--red); color: #ffc2cb; padding: 12px 18px; border-radius: 10px; z-index: 20; }
+  .toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NETWORK AUTOMATION // CRUD</h1>
+  <div class="sub">Netmiko &middot; EVE-NG &middot; Create, Read, Update, Delete across your devices</div>
+</header>
+
+<main class="layout">
+  <aside>
+    <div class="panel">
+      <h2>Target devices</h2>
+      <div id="device-list"></div>
+      <button class="link-btn" id="btn-all">Select all</button>
+      <button class="link-btn" id="btn-none">Clear</button>
+    </div>
+  </aside>
+
+  <section>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="panel"><h2 id="ops-title">Operations</h2><div class="ops" id="ops"></div></div>
+    <div class="panel" id="form-panel" hidden></div>
+    <div id="results"><div class="empty">Results will appear here.</div></div>
+  </section>
+</main>
+
+<div class="overlay" id="modal" hidden>
+  <div class="modal">
+    <h3>Confirm delete</h3>
+    <p class="dim" id="modal-text"></p>
+    <label for="confirm-input">Type YES to continue</label>
+    <input type="text" id="confirm-input" autocomplete="off">
+    <div class="row">
+      <button class="link-btn" id="modal-cancel">Cancel</button>
+      <button class="run danger" id="modal-ok" disabled>Delete</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const CATS = [
+  { key: "create", label: "CREATE", color: "#00e5ff" },
+  { key: "read",   label: "READ",   color: "#b24bff" },
+  { key: "update", label: "UPDATE", color: "#ff2daa" },
+  { key: "delete", label: "DELETE", color: "#ff4660" },
+];
+let DEVICES = [], ACTIONS = {};
+let selected = new Set(), tab = "create", current = null, perDevice = false, values = {};
+
+const $ = (id) => document.getElementById(id);
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 3500);
+}
+
+/* ---------- devices ---------- */
+function renderDevices() {
+  $("device-list").innerHTML = DEVICES.map((d) => `
+    <label class="device ${selected.has(d.name) ? "on" : ""}">
+      <input type="checkbox" data-name="${d.name}" ${selected.has(d.name) ? "checked" : ""}>
+      <div><b>${d.name}</b><small>${d.host}</small></div>
+    </label>`).join("");
+  document.querySelectorAll("#device-list input").forEach((box) =>
+    box.addEventListener("change", () => {
+      box.checked ? selected.add(box.dataset.name) : selected.delete(box.dataset.name);
+      renderDevices(); renderForm();
+    }));
+}
+
+/* ---------- tabs + operations ---------- */
+function renderTabs() {
+  $("tabs").innerHTML = CATS.map((c) =>
+    `<div class="tab ${c.key === tab ? "active" : ""}" style="--tab:${c.color}" data-key="${c.key}">${c.label}</div>`).join("");
+  document.querySelectorAll(".tab").forEach((el) =>
+    el.addEventListener("click", () => { tab = el.dataset.key; current = null; values = {}; renderTabs(); renderOps(); renderForm(); }));
+  const cat = CATS.find((c) => c.key === tab);
+  document.documentElement.style.setProperty("--accent", cat.color);
+}
+
+function renderOps() {
+  const cat = CATS.find((c) => c.key === tab);
+  $("ops-title").textContent = cat.label + " operations";
+  $("ops").innerHTML = Object.entries(ACTIONS)
+    .filter(([, a]) => a.category === tab)
+    .map(([key, a]) => `<button class="op ${key === current ? "active" : ""}" data-key="${key}"><b>${a.label}</b><span>${a.description}</span></button>`)
+    .join("");
+  document.querySelectorAll(".op").forEach((el) =>
+    el.addEventListener("click", () => { current = el.dataset.key; values = {}; perDevice = false; renderOps(); renderForm(); }));
+}
+
+/* ---------- form ---------- */
+function fieldHtml(f, group) {
+  const id = `f_${group}_${f.name}`;
+  const val = values[id] !== undefined ? values[id] : (f.value || "");
+  let input;
+  if (f.type === "select") {
+    input = `<select id="${id}">${f.options.map((o) => `<option value="${o.value}" ${val === o.value ? "selected" : ""}>${o.text}</option>`).join("")}</select>`;
+  } else {
+    input = `<input type="text" id="${id}" placeholder="${f.placeholder || ""}" value="${val}" autocomplete="off">`;
+  }
+  return `<div><label for="${id}">${f.label}</label>${input}</div>`;
+}
+
+function targets() { return DEVICES.filter((d) => selected.has(d.name)); }
+
+function renderForm() {
+  const panel = $("form-panel"), a = ACTIONS[current];
+  if (!a) { panel.hidden = true; return; }
+  panel.hidden = false;
+  const t = targets();
+  const multi = t.length > 1 && a.fields.length > 0;
+  let html = `<h3>${a.label}</h3><p class="dim">${a.description}</p>`;
+  if (multi) html += `<label class="toggle"><input type="checkbox" id="per-device" ${perDevice ? "checked" : ""}> Use different values for each device</label>`;
+  const groups = multi && perDevice ? t.map((d) => d.name) : ["all"];
+  if (a.fields.length) {
+    groups.forEach((g) => {
+      html += `<fieldset>${g !== "all" ? `<legend>${g}</legend>` : ""}<div class="fields">${a.fields.map((f) => fieldHtml(f, g)).join("")}</div></fieldset>`;
+    });
+  }
+  const label = a.destructive ? "Delete" : "Run";
+  html += `<button class="run ${a.destructive ? "danger" : ""}" id="run-btn">${label} on ${t.length} device${t.length === 1 ? "" : "s"}</button>`;
+  panel.innerHTML = html;
+
+  panel.oninput = (e) => { values[e.target.id] = e.target.value; };
+  if (multi) $("per-device").addEventListener("change", (e) => { perDevice = e.target.checked; renderForm(); });
+  $("run-btn").addEventListener("click", onRun);
+}
+
+function collectParams() {
+  const a = ACTIONS[current], t = targets(), params = {};
+  const multi = t.length > 1 && a.fields.length > 0;
+  t.forEach((d) => {
+    const g = multi && perDevice ? d.name : "all";
+    params[d.name] = {};
+    a.fields.forEach((f) => {
+      const el = $(`f_${g}_${f.name}`);
+      params[d.name][f.name] = el ? el.value : "";
+    });
+  });
+  return params;
+}
+
+/* ---------- running ---------- */
+function onRun() {
+  const a = ACTIONS[current], t = targets();
+  if (!t.length) { toast("Select at least one device first."); return; }
+  if (a.destructive) {
+    $("modal-text").textContent = `${a.label} will run on: ${t.map((d) => d.name).join(", ")}. This changes the device configuration.`;
+    $("confirm-input").value = ""; $("modal-ok").disabled = true;
+    $("modal").hidden = false; $("confirm-input").focus();
+  } else {
+    run(false);
+  }
+}
+
+async function run(confirm) {
+  const btn = $("run-btn"), original = btn.textContent;
+  btn.disabled = true; btn.textContent = "Running...";
+  try {
+    const res = await fetch("/api/run", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: current, targets: targets().map((d) => d.name), params: collectParams(), confirm }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    showResults(data);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+}
+
+function showResults(data) {
+  const box = $("results");
+  if (box.querySelector(".empty")) box.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "run-card";
+  const ok = data.results.filter((r) => r.ok).length;
+  card.innerHTML = `<div class="run-head"><b>${data.action}</b><span>${ok}/${data.results.length} succeeded &middot; ${new Date().toLocaleTimeString()}</span></div>`;
+  data.results.forEach((r) => {
+    const row = document.createElement("div");
+    row.className = "res" + (r.ok ? "" : " fail");
+    row.innerHTML = `<div class="res-title">${r.name}<span class="badge">${r.ok ? "SUCCESS" : "FAILED"}</span></div>`;
+    const pre = document.createElement("pre");
+    pre.textContent = r.output;           // textContent keeps device output safe
+    row.appendChild(pre);
+    card.appendChild(row);
+  });
+  box.prepend(card);
+}
+
+/* ---------- modal ---------- */
+$("confirm-input").addEventListener("input", (e) => { $("modal-ok").disabled = e.target.value !== "YES"; });
+$("modal-cancel").addEventListener("click", () => ($("modal").hidden = true));
+$("modal-ok").addEventListener("click", () => { $("modal").hidden = true; run(true); });
+
+$("btn-all").addEventListener("click", () => { DEVICES.forEach((d) => selected.add(d.name)); renderDevices(); renderForm(); });
+$("btn-none").addEventListener("click", () => { selected.clear(); renderDevices(); renderForm(); });
+
+/* ---------- start ---------- */
+(async function init() {
+  DEVICES = await (await fetch("/api/devices")).json();
+  ACTIONS = await (await fetch("/api/actions")).json();
+  DEVICES.forEach((d) => selected.add(d.name));
+  renderDevices(); renderTabs(); renderOps(); renderForm();
+})();
+</script>
+</body>
+</html>
